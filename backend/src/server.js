@@ -1,0 +1,27 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import 'dotenv/config';
+import { prisma } from './db/prisma.js';
+
+const app = express();
+
+app.use(helmet());
+app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
+app.use(express.json());
+app.use(cookieParser());
+
+app.get('/api/v1/health', async (_req, res) => {
+  try {
+    const result = await prisma.$queryRaw`SELECT NOW() AS db_time`;
+    res.json({ status: 'ok', dbTime: result[0].db_time });
+  } catch (err) {
+    res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => {
+  console.log(`Hunar API running on http://localhost:${PORT}`);
+});
