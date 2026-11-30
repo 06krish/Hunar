@@ -1,0 +1,367 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model artisan_groups {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name             String?            @db.VarChar(255)
+  region_id        String?            @db.Uuid
+  coordinator_id   String?            @db.Uuid
+  created_at       DateTime?          @default(now()) @db.Timestamptz(6)
+  users            users?             @relation(fields: [coordinator_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  regions          regions?           @relation(fields: [region_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  artisan_profiles artisan_profiles[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model artisan_profiles {
+  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id             String?              @unique @db.Uuid
+  group_id            String?              @db.Uuid
+  craft_id            String?              @db.Uuid
+  region_id           String?              @db.Uuid
+  display_name        String?              @db.VarChar(255)
+  slug                String?              @unique @db.VarChar(255)
+  village_name        String?              @db.VarChar(255)
+  bio                 String?
+  profile_photo_url   String?
+  verification_status String?              @db.VarChar(50)
+  is_featured         Boolean?             @default(false)
+  created_at          DateTime?            @default(now()) @db.Timestamptz(6)
+  crafts              crafts?              @relation(fields: [craft_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  artisan_groups      artisan_groups?      @relation(fields: [group_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  regions             regions?             @relation(fields: [region_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users               users?               @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  order_items         order_items[]
+  products            products[]
+  verification_cases  verification_cases[]
+  voice_stories       voice_stories[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model audit_log {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actor_id    String?   @db.Uuid
+  action      String?   @db.VarChar(100)
+  target_type String?   @db.VarChar(100)
+  target_id   String?   @db.Uuid
+  metadata    Json?
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  users       users?    @relation(fields: [actor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model cart_items {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cart_id    String?   @db.Uuid
+  product_id String?   @db.Uuid
+  quantity   Int?
+  carts      carts?    @relation(fields: [cart_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  products   products? @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model carts {
+  id         String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  buyer_id   String?      @unique @db.Uuid
+  updated_at DateTime?    @default(now()) @db.Timestamptz(6)
+  cart_items cart_items[]
+  users      users?       @relation(fields: [buyer_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model consents {
+  id                                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id                             String?   @db.Uuid
+  granted_by_id                       String?   @db.Uuid
+  consent_type                        String?   @db.VarChar(100)
+  granted                             Boolean?
+  granted_at                          DateTime? @default(now()) @db.Timestamptz(6)
+  users_consents_granted_by_idTousers users?    @relation("consents_granted_by_idTousers", fields: [granted_by_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_consents_user_idTousers       users?    @relation("consents_user_idTousers", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model crafts {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name             String?            @db.VarChar(255)
+  slug             String?            @unique @db.VarChar(255)
+  description      String?
+  region_id        String?            @db.Uuid
+  artisan_profiles artisan_profiles[]
+  regions          regions?           @relation(fields: [region_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  price_references price_references[]
+  products         products[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model order_items {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  order_id         String?           @db.Uuid
+  product_id       String?           @db.Uuid
+  artisan_id       String?           @db.Uuid
+  quantity         Int?
+  unit_price_inr   Decimal?          @db.Decimal(12, 2)
+  artisan_profiles artisan_profiles? @relation(fields: [artisan_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  orders           orders?           @relation(fields: [order_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  products         products?         @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model orders {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  buyer_id        String?       @db.Uuid
+  total_inr       Decimal?      @db.Decimal(12, 2)
+  status          String?       @db.VarChar(50)
+  idempotency_key String?       @db.VarChar(255)
+  created_at      DateTime?     @default(now()) @db.Timestamptz(6)
+  order_items     order_items[]
+  users           users?        @relation(fields: [buyer_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  payments        payments[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model otp_codes {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String?   @db.Uuid
+  phone      String?   @db.VarChar(20)
+  code_hash  String?
+  expires_at DateTime? @db.Timestamptz(6)
+  attempts   Int?      @default(0)
+  used_at    DateTime? @db.Timestamptz(6)
+  users      users?    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payments {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  order_id           String?   @db.Uuid
+  gateway            String?   @db.VarChar(100)
+  gateway_payment_id String?   @db.VarChar(255)
+  amount_inr         Decimal?  @db.Decimal(12, 2)
+  status             String?   @db.VarChar(50)
+  is_test_mode       Boolean?  @default(true)
+  raw_payload        Json?
+  created_at         DateTime? @default(now()) @db.Timestamptz(6)
+  orders             orders?   @relation(fields: [order_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model price_references {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  craft_id     String?  @db.Uuid
+  category     String?  @db.VarChar(100)
+  material     String?  @db.VarChar(100)
+  min_price    Decimal? @db.Decimal(12, 2)
+  median_price Decimal? @db.Decimal(12, 2)
+  max_price    Decimal? @db.Decimal(12, 2)
+  source       String?
+  crafts       crafts?  @relation(fields: [craft_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model product_embeddings {
+  id              String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  product_id      String?                @unique @db.Uuid
+  text_embedding  Unsupported("vector")?
+  image_embedding Unsupported("vector")?
+  model_name      String?                @db.VarChar(255)
+  updated_at      DateTime?              @default(now()) @db.Timestamptz(6)
+  products        products?              @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model product_images {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  product_id           String?   @db.Uuid
+  original_private_key String?
+  sha256_hash          String?   @db.VarChar(64)
+  public_url           String?
+  blurhash             String?   @db.VarChar(255)
+  is_spin_frame        Boolean?  @default(false)
+  display_order        Int?      @default(0)
+  created_at           DateTime? @default(now()) @db.Timestamptz(6)
+  products             products? @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model product_tags {
+  product_id String   @db.Uuid
+  tag_id     String   @db.Uuid
+  products   products @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tags       tags     @relation(fields: [tag_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([product_id, tag_id])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model products {
+  id                 String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  artisan_id         String?                  @db.Uuid
+  craft_id           String?                  @db.Uuid
+  title              String?                  @db.VarChar(255)
+  description        String?
+  category           String?                  @db.VarChar(100)
+  price_inr          Decimal?                 @db.Decimal(12, 2)
+  fair_price_min     Decimal?                 @db.Decimal(12, 2)
+  fair_price_max     Decimal?                 @db.Decimal(12, 2)
+  underprice_warned  Boolean?                 @default(false)
+  status             String?                  @db.VarChar(50)
+  is_ai_generated    Boolean?                 @default(false)
+  approved_by_id     String?                  @db.Uuid
+  approved_at        DateTime?                @db.Timestamptz(6)
+  search_vector      Unsupported("tsvector")?
+  created_at         DateTime?                @default(now()) @db.Timestamptz(6)
+  cart_items         cart_items[]
+  order_items        order_items[]
+  product_embeddings product_embeddings?
+  product_images     product_images[]
+  product_tags       product_tags[]
+  users              users?                   @relation(fields: [approved_by_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  artisan_profiles   artisan_profiles?        @relation(fields: [artisan_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  crafts             crafts?                  @relation(fields: [craft_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  verification_cases verification_cases[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model regions {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name             String?            @db.VarChar(255)
+  state            String?            @db.VarChar(255)
+  centroid_lat     Decimal?           @db.Decimal(10, 7)
+  centroid_lng     Decimal?           @db.Decimal(10, 7)
+  geojson_code     String?            @db.VarChar(100)
+  artisan_groups   artisan_groups[]
+  artisan_profiles artisan_profiles[]
+  crafts           crafts[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model review_decisions {
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  case_id            String?             @db.Uuid
+  reviewer_id        String?             @db.Uuid
+  decision           String?             @db.VarChar(50)
+  reason             String?
+  decided_at         DateTime?           @default(now()) @db.Timestamptz(6)
+  verification_cases verification_cases? @relation(fields: [case_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users              users?              @relation(fields: [reviewer_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model tags {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String?        @unique @db.VarChar(100)
+  product_tags product_tags[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model transcripts {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  story_id      String?        @db.Uuid
+  language_code String?        @db.VarChar(20)
+  content       String?
+  provider      String?        @db.VarChar(100)
+  created_at    DateTime?      @default(now()) @db.Timestamptz(6)
+  voice_stories voice_stories? @relation(fields: [story_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  translations  translations[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model translations {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  transcript_id   String?      @db.Uuid
+  target_language String?      @db.VarChar(20)
+  translated_text String?
+  provider        String?      @db.VarChar(100)
+  created_at      DateTime?    @default(now()) @db.Timestamptz(6)
+  transcripts     transcripts? @relation(fields: [transcript_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model users {
+  id                                     String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  phone                                  String?                 @db.VarChar(20)
+  email                                  String?                 @db.VarChar(255)
+  password_hash                          String?
+  role                                   String?                 @db.VarChar(50)
+  full_name                              String?                 @db.VarChar(255)
+  is_active                              Boolean?                @default(true)
+  created_at                             DateTime?               @default(now()) @db.Timestamptz(6)
+  artisan_groups                         artisan_groups[]
+  artisan_profiles                       artisan_profiles?
+  audit_log                              audit_log[]
+  carts                                  carts?
+  consents_consents_granted_by_idTousers consents[]              @relation("consents_granted_by_idTousers")
+  consents_consents_user_idTousers       consents[]              @relation("consents_user_idTousers")
+  orders                                 orders[]
+  otp_codes                              otp_codes[]
+  products                               products[]
+  review_decisions                       review_decisions[]
+  verification_evidence                  verification_evidence[]
+  voice_stories                          voice_stories[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model verification_cases {
+  id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  artisan_id            String?                 @db.Uuid
+  product_id            String?                 @db.Uuid
+  case_type             String?                 @db.VarChar(100)
+  status                String?                 @db.VarChar(50)
+  risk_score            Decimal?                @db.Decimal(6, 3)
+  risk_level            String?                 @db.VarChar(50)
+  created_at            DateTime?               @default(now()) @db.Timestamptz(6)
+  review_decisions      review_decisions[]
+  artisan_profiles      artisan_profiles?       @relation(fields: [artisan_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  products              products?               @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  verification_evidence verification_evidence[]
+  verification_signals  verification_signals[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model verification_evidence {
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  case_id            String?             @db.Uuid
+  submitted_by_id    String?             @db.Uuid
+  evidence_type      String?             @db.VarChar(100)
+  private_object_key String?
+  sha256_hash        String?             @db.VarChar(64)
+  notes              String?
+  created_at         DateTime?           @default(now()) @db.Timestamptz(6)
+  verification_cases verification_cases? @relation(fields: [case_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users              users?              @relation(fields: [submitted_by_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model verification_signals {
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  case_id            String?             @db.Uuid
+  detector_name      String?             @db.VarChar(255)
+  signal_type        String?             @db.VarChar(100)
+  score              Decimal?            @db.Decimal(6, 3)
+  raw_payload        Json?
+  created_at         DateTime?           @default(now()) @db.Timestamptz(6)
+  verification_cases verification_cases? @relation(fields: [case_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model voice_stories {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  artisan_id       String?           @db.Uuid
+  recorded_by_id   String?           @db.Uuid
+  audio_url        String?
+  duration_sec     Int?
+  language_code    String?           @db.VarChar(20)
+  status           String?           @db.VarChar(50)
+  created_at       DateTime?         @default(now()) @db.Timestamptz(6)
+  transcripts      transcripts[]
+  artisan_profiles artisan_profiles? @relation(fields: [artisan_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users            users?            @relation(fields: [recorded_by_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
