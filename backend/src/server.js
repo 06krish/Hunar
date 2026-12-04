@@ -4,6 +4,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import 'dotenv/config';
 import { prisma } from './db/prisma.js';
+import apiRoutes from './routes/index.js';
 
 const app = express();
 
@@ -20,6 +21,8 @@ app.get('/api/v1/health', async (_req, res) => {
     res.status(500).json({ status: 'error', message: err.message });
   }
 });
+
+app.use('/api/v1', apiRoutes);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
