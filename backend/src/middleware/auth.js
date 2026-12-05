@@ -1,69 +1,59 @@
 import jwt from 'jsonwebtoken';
-import { z } from 'zod';
 import { prisma } from '../db/prisma.js';
 
-const userIdSchema = z.string().uuid();
-
 export async function requireAuth(req, res, next) {
-  const authorization = req.get('authorization');
-  const bearerToken = authorization?.startsWith('Bearer ')
-    ? authorization.slice('Bearer '.length)
+  const bearerToken = req.headers.authorization?.startsWith('Bearer ')
+    ? req.headers.authorization.slice(7)
     : null;
-  const token = bearerToken || req.cookies?.access_token || req.cookies?.accessToken;
-  const devAuthEnabled =
-    process.env.NODE_ENV !== 'production' && process.env.DEV_AUTH_BYPASS === 'true';
-  let userId;
+  const token = bearerToken ?? req.cookies?.access_token ?? req.cookies?.token;
 
-  if (!token && devAuthEnabled) {
-    userId = process.env.DEV_AUTH_USER_ID;
-  } else if (!token) {
+  if (!token) {
     return res.status(401).json({ error: 'Authentication required' });
-  } else {
-    if (!process.env.JWT_SECRET) {
-      console.error('JWT_SECRET is not configured');
-      return res.status(500).json({ error: 'Authentication is not configured' });
-    }
-
-    let payload;
-    try {
-      payload = jwt.verify(token, process.env.JWT_SECRET);
-    } catch {
-      return res.status(401).json({ error: 'Invalid or expired token' });
-    }
-
-    userId =
-      typeof payload === 'object' && payload !== null
-        ? payload.sub || payload.id || payload.userId
-        : null;
   }
 
-  if (!userIdSchema.safeParse(userId).success) {
-    return res.status(401).json({
-      error: devAuthEnabled && !token
-        ? 'Set DEV_AUTH_USER_ID to an existing user UUID'
-        : 'Invalid or expired token',
+  if (!process.env.JWT_SECRET) {
+    console.error('JWT_SECRET is not configured');
+    return res.status(500).json({ error: 'Authentication is not configured' });
+  }
+
+  try {
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const userId = typeof payload === 'object' ? payload.sub ?? payload.id : null;
+    if (typeof userId !== 'string') {
+      return res.status(401).json({ error: 'Invalid authentication token' });
+    }
+
+    const user = await prisma.users.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        phone: true,
+        email: true,
+        role: true,
+        full_name: true,
+        is_active: true,
+        created_at: true,
+      },
     });
+    if (!user || user.is_active === false) {
+      return res.status(401).json({ error: 'Invalid authentication token' });
+    }
+
+    req.user = user;
+    return next();
+  } catch {
+    return res.status(401).json({ error: 'Invalid or expired authentication token' });
   }
-
-  const user = await prisma.users.findUnique({
-    where: { id: userId },
-    select: { id: true, role: true, is_active: true },
-  });
-
-  if (!user || user.is_active === false) {
-    return res.status(401).json({ error: 'Invalid or inactive account' });
-  }
-
-  req.user = { id: user.id, role: user.role };
-  return next();
 }
 
 export function requireRole(...allowedRoles) {
   return (req, res, next) => {
-    if (!req.user || !allowedRoles.includes(req.user.role)) {
-      return res.status(403).json({ error: 'You do not have permission to perform this action' });
+    if (!req.user) {
+      return res.status(401).json({ error: 'Authentication required' });
     }
-
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({ error: 'Forbidden: insufficient permissions' });
+    }
     return next();
   };
 }
