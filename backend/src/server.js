@@ -9,9 +9,12 @@ import apiRoutes from './routes/index.js';
 const app = express();
 
 app.use(helmet());
-app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
+app.use(cors({ origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173', credentials: true }));
 app.use(express.json());
 app.use(cookieParser());
+
+app.use('/api/v1', catalogRoutes);
+app.use('/api/v1', artisanRoutes);
 
 app.get('/api/v1/health', async (_req, res) => {
   try {
