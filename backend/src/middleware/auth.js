@@ -1,30 +1,22 @@
-import jwt from 'jsonwebtoken';
 import { prisma } from '../db/prisma.js';
+import { authConfig } from '../config/auth.config.js';
+import { verifyAccessToken } from '../utils/token.js';
 
 export async function requireAuth(req, res, next) {
   const bearerToken = req.headers.authorization?.startsWith('Bearer ')
     ? req.headers.authorization.slice(7)
     : null;
-  const token = bearerToken ?? req.cookies?.access_token ?? req.cookies?.token;
+  const token = bearerToken ?? req.cookies?.[authConfig.cookies.accessName];
 
   if (!token) {
     return res.status(401).json({ error: 'Authentication required' });
   }
 
-  if (!process.env.JWT_SECRET) {
-    console.error('JWT_SECRET is not configured');
-    return res.status(500).json({ error: 'Authentication is not configured' });
-  }
-
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    const userId = typeof payload === 'object' ? payload.sub ?? payload.id : null;
-    if (typeof userId !== 'string') {
-      return res.status(401).json({ error: 'Invalid authentication token' });
-    }
+    const payload = verifyAccessToken(token);
 
     const user = await prisma.users.findUnique({
-      where: { id: userId },
+      where: { id: payload.sub },
       select: {
         id: true,
         phone: true,

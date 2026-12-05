@@ -14,13 +14,13 @@
 ## 1. Global API Conventions
 
 ### 1.1 Authentication & RBAC (`[FR-AUTH, NFR-SEC-01, 02]`)
-* **Access Token:** Short-lived JWT (15 min) sent via `Authorization: Bearer <token>`.
-* **Refresh Token:** Stored in an `httpOnly`, `Secure`, `SameSite=Strict` cookie (`/api/v1/auth/refresh`).
-* **JWT Payload (Multi-Role Support):**
+* **Access Token:** Short-lived JWT (15 min), stored in the `access_token` HTTP-only cookie and accepted as a bearer token. Cookies use `SameSite=Lax`; `Secure` is enabled in production.
+* **Refresh Token:** Stored in the `refresh_token` HTTP-only cookie scoped to `/api/v1/auth`; refresh it with `POST /auth/refresh`.
+* **JWT Payload (current single-role implementation):**
   ```json
   {
     "sub": "uuid-of-user",
-    "roles": ["artisan", "buyer"],
+    "role": "artisan",
     "iat": 1764350000,
     "exp": 1764350900
   }
@@ -120,34 +120,31 @@ src/
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| `POST` | `/auth/otp/request` | Public (Rate-limited) | Sends a 6-digit OTP to an artisan/buyer phone number |
-| `POST` | `/auth/otp/verify` | Public (Rate-limited) | Verifies OTP, creates user if new, issues JWT + refresh cookie |
-| `POST` | `/auth/login` | Public (Rate-limited) | Email/phone + Argon2 password login (buyers, coordinators, admins) |
-| `POST` | `/auth/refresh` | Cookie | Rotates and returns a fresh short-lived access token |
-| `POST` | `/auth/logout` | Auth | Clears refresh cookie |
-| `GET` | `/auth/me` | Auth | Returns current user, assigned `roles[]`, and `artisan_profile` summary (if any) |
+| `POST` | `/auth/otp/request` | Public (Rate-limited) | Sends a 6-digit OTP to an artisan/buyer email address |
+| `POST` | `/auth/otp/verify` | Public (Rate-limited) | Verifies OTP, creates user if new, sets access and refresh cookies |
+| `POST` | `/auth/login` | Planned | Password login is specified but not implemented yet |
+| `POST` | `/auth/refresh` | Refresh cookie | Rotates access and refresh cookies |
+| `POST` | `/auth/logout` | Public | Clears access and refresh cookies |
+| `GET` | `/auth/me` | Auth | Returns current user, their `role`, and `artisan_profile` summary (if any) |
 
 **Example: `POST /auth/otp/verify`**
 ```json
 // Request
 {
-  "phone": "+919876543210",
-  "otp": "123456",
+  "email": "meera@example.com",
+  "code": "123456",
   "full_name": "Meera Devi",
-  "requested_role": "artisan"
+  "role": "artisan"
 }
 
-// Response (200 OK)
+// Response (200 OK); tokens are set as HTTP-only cookies
 {
-  "success": true,
-  "data": {
-    "access_token": "eyJhbGciOiJIUzI1NiIs...",
-    "user": {
-      "id": "b1a7...",
-      "full_name": "Meera Devi",
-      "phone": "+919876543210",
-      "roles": ["artisan"]
-    }
+  "isNewUser": true,
+  "user": {
+    "id": "b1a7...",
+    "full_name": "Meera Devi",
+    "email": "meera@example.com",
+    "role": "artisan"
   }
 }
 ```

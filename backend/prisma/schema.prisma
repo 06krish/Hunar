@@ -135,6 +135,7 @@ model otp_codes {
   expires_at DateTime? @db.Timestamptz(6)
   attempts   Int?      @default(0)
   used_at    DateTime? @db.Timestamptz(6)
+  email      String?   @db.VarChar(255)
   users      users?    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
 
