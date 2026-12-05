@@ -22,14 +22,19 @@ prisma/
 
 ## Run locally
 
-1. Copy `.env.example` to `.env` and set `DATABASE_URL`, `DIRECT_URL`, and `JWT_SECRET`.
+1. Copy `.env.example` to `.env`. Set `DATABASE_URL`, `DIRECT_URL`, distinct 64-byte hex values for `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`, and Gmail App Password settings (`SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM`). Keep `.env` private and never commit it. For offline development, set `USE_MOCK_OTP=true`; OTP requests then return the configured `MOCK_OTP_CODE`.
 2. Install dependencies with `npm install`.
-3. Generate the Prisma client with `npx prisma generate`.
-4. Start the API with `npm run dev`.
+3. Apply the additive OTP email-column migration with `npx prisma migrate deploy`.
+4. Generate the Prisma client with `npx prisma generate`.
+5. Start the API with `npm run dev`.
 
-The API listens on port `5000` by default. The artisan and catalog routes are mounted under `/api/v1`.
+The API listens on port `5000` by default. Auth, consent, artisan, and catalog routes are mounted under `/api/v1`.
 
-For local Postman testing before JWT endpoints are implemented, set `DEV_AUTH_BYPASS=true` and `DEV_AUTH_USER_ID` to an existing active user UUID in `.env`. The user's database role is still enforced. This bypass is ignored when `NODE_ENV=production`; keep it disabled outside local development.
+## Authentication
+
+The current backend implementation uses email OTP with a short-lived access token and a refresh token in HTTP-only cookies. See the auth section of the root `api.md` for the request and response details. The broader product requirements currently describe phone OTP for artisans, so the channel needs a product decision before deployment.
+
+The phone-OTP development bypass mentioned in older setup notes is not part of the current middleware. Use mock email OTP for local auth testing instead.
 
 ## Module 2 routes
 

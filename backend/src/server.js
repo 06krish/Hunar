@@ -1,10 +1,12 @@
+import 'dotenv/config';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import 'dotenv/config';
 import { prisma } from './db/prisma.js';
 import apiRoutes from './routes/index.js';
+import catalogRoutes from './routes/catalog.js';
+import artisanRoutes from './routes/artisans.js';
 
 const app = express();
 
