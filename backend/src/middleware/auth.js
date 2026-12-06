@@ -2,32 +2,44 @@ import { prisma } from '../db/prisma.js';
 import { authConfig } from '../config/auth.config.js';
 import { verifyAccessToken } from '../utils/token.js';
 
-export async function requireAuth(req, res, next) {
+async function resolveUserFromRequest(req) {
   const bearerToken = req.headers.authorization?.startsWith('Bearer ')
     ? req.headers.authorization.slice(7)
     : null;
   const token = bearerToken ?? req.cookies?.[authConfig.cookies.accessName];
 
   if (!token) {
-    return res.status(401).json({ error: 'Authentication required' });
+    return null;
   }
 
-  try {
-    const payload = verifyAccessToken(token);
+  const payload = verifyAccessToken(token);
+  const user = await prisma.users.findUnique({
+    where: { id: payload.sub },
+    select: {
+      id: true,
+      phone: true,
+      email: true,
+      role: true,
+      full_name: true,
+      is_active: true,
+      created_at: true,
+    },
+  });
 
-    const user = await prisma.users.findUnique({
-      where: { id: payload.sub },
-      select: {
-        id: true,
-        phone: true,
-        email: true,
-        role: true,
-        full_name: true,
-        is_active: true,
-        created_at: true,
-      },
-    });
-    if (!user || user.is_active === false) {
+  if (!user || user.is_active === false) {
+    return undefined;
+  }
+
+  return user;
+}
+
+export async function requireAuth(req, res, next) {
+  try {
+    const user = await resolveUserFromRequest(req);
+    if (user === null) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    if (!user) {
       return res.status(401).json({ error: 'Invalid authentication token' });
     }
 
@@ -36,6 +48,16 @@ export async function requireAuth(req, res, next) {
   } catch {
     return res.status(401).json({ error: 'Invalid or expired authentication token' });
   }
+}
+
+export async function optionalAuth(req, _res, next) {
+  try {
+    const user = await resolveUserFromRequest(req);
+    req.user = user || null;
+  } catch {
+    req.user = null;
+  }
+  return next();
 }
 
 export function requireRole(...allowedRoles) {
