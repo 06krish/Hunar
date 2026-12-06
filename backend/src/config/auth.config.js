@@ -8,7 +8,8 @@ function requireEnv(name) {
 }
 
 const smtpUser = process.env.SMTP_USER?.trim();
-const smtpPass = process.env.SMTP_PASS?.trim();
+// Google displays App Passwords in groups; SMTP expects the uninterrupted value.
+const smtpPass = process.env.SMTP_PASS?.replace(/\s+/g, '');
 const smtpFrom = process.env.EMAIL_FROM?.trim();
 const hasPlaceholder = (value) => /your-email|example\.com|replace-with|paste-/i.test(value || '');
 
@@ -41,7 +42,7 @@ export const authConfig = {
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
     port: Number(process.env.SMTP_PORT) || 587,
     user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
+    pass: smtpPass,
     from: process.env.EMAIL_FROM || process.env.SMTP_USER,
   },
   roles: { allowedSelfSignup: ['buyer', 'artisan'], defaultSignupRole: 'buyer' },
