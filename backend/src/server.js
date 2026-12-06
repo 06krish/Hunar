@@ -29,6 +29,13 @@ app.get('/api/v1/health', async (_req, res) => {
 
 app.use('/api/v1', apiRoutes);
 
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    credentials: true,
+  })
+);
+
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`Hunar API running on http://localhost:${PORT}`);

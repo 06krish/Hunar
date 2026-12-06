@@ -4,6 +4,7 @@ import { AppError } from '../utils/appError.js';
 import { dispatchOtp, generateOtp, hashOtp } from '../utils/otp.js';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/token.js';
 import { logAudit } from '../utils/audit.js';
+import bcrypt from 'bcryptjs';
 
 const PUBLIC_USER_SELECT = {
   id: true, phone: true, email: true, role: true, full_name: true, is_active: true, created_at: true,
@@ -25,6 +26,86 @@ export async function requestOtp(rawEmail) {
   });
   const delivery = await dispatchOtp(email, otp);
   return { message: 'OTP sent to your email', ...(delivery.devOtp && { devOtp: delivery.devOtp }) };
+}
+
+export async function registerWithPassword({ email: rawEmail, password, fullName, role }) {
+  const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new AppError('Valid email address is required', 400);
+  if (typeof password !== 'string' || password.length < 6) throw new AppError('Password must be at least 6 characters', 400);
+  const safeRole = authConfig.roles.allowedSelfSignup.includes(role) ? role : authConfig.roles.defaultSignupRole;
+  const existing = await prisma.users.findUnique({ where: { email } });
+  if (existing?.password_hash) throw new AppError('An account with this email already exists', 409);
+  if (existing?.is_active === false) throw new AppError('Account is deactivated', 403);
+  const password_hash = await bcrypt.hash(password, 10);
+  const user = existing
+    ? await prisma.users.update({ where: { id: existing.id }, data: { password_hash, full_name: fullName?.trim() || existing.full_name, role: safeRole, is_active: true }, select: PUBLIC_USER_SELECT })
+    : await prisma.users.create({ data: { email, password_hash, full_name: fullName?.trim() || null, role: safeRole, is_active: true }, select: PUBLIC_USER_SELECT });
+  const accessToken = signAccessToken(user);
+  const refreshToken = signRefreshToken(user);
+  await logAudit({ actorId: user.id, action: 'USER_SIGNUP', targetType: 'user', targetId: user.id, metadata: { email, role: user.role } });
+  return { user, accessToken, refreshToken };
+}
+
+export async function loginWithPassword({ email: rawEmail, password }) {
+  const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
+  if (!email || typeof password !== 'string' || !password) throw new AppError('Email and password are required', 400);
+  const user = await prisma.users.findUnique({ where: { email } });
+  if (!user?.password_hash || !(await bcrypt.compare(password, user.password_hash))) throw new AppError('Invalid email or password', 401);
+  if (user.is_active === false) throw new AppError('Account is deactivated', 403);
+  const safeUser = { id: user.id, email: user.email, phone: user.phone, role: user.role, full_name: user.full_name, is_active: user.is_active, created_at: user.created_at };
+  const accessToken = signAccessToken(safeUser);
+  const refreshToken = signRefreshToken(safeUser);
+  await logAudit({ actorId: user.id, action: 'USER_LOGIN', targetType: 'user', targetId: user.id, metadata: { email, role: user.role } });
+  return { user: safeUser, accessToken, refreshToken };
+}
+
+export async function resetPasswordWithOtp({ email: rawEmail, code, newPassword }) {
+  const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
+  const normalizedCode = String(code ?? '').trim();
+  if (!email || !normalizedCode) throw new AppError('Email and OTP code are required', 400);
+  if (typeof newPassword !== 'string' || newPassword.length < 6) throw new AppError('New password must be at least 6 characters', 400);
+  const now = new Date();
+  const activeOtpRecords = await prisma.otp_codes.findMany({
+    where: { email, used_at: null, expires_at: { gt: now } },
+    select: { id: true, code_hash: true, attempts: true },
+    orderBy: { expires_at: 'desc' },
+    take: 10,
+  });
+  const otpRecord = activeOtpRecords.find((record) => record.code_hash === hashOtp(normalizedCode));
+  if (!otpRecord) {
+    const latestRecord = activeOtpRecords[0];
+    const reason = latestRecord ? 'code_mismatch' : 'no_active_record';
+    const latestUnusedRecord = latestRecord || await prisma.otp_codes.findFirst({
+      where: { email, used_at: null },
+      select: { expires_at: true },
+      orderBy: { expires_at: 'desc' },
+    });
+    console.warn('PASSWORD_RESET_OTP_REJECTED:', {
+      reason,
+      activeOtpCount: activeOtpRecords.length,
+      latestExpiry: latestUnusedRecord?.expires_at ?? null,
+    });
+    if (!latestRecord) throw new AppError('OTP expired or not found. Please request a new OTP.', 400);
+    if ((latestRecord.attempts ?? 0) >= authConfig.otp.maxAttempts) {
+      throw new AppError('Too many failed attempts. Please request a new OTP.', 429);
+    }
+    await prisma.otp_codes.update({
+      where: { id: latestRecord.id },
+      data: { attempts: (latestRecord.attempts ?? 0) + 1 },
+    });
+    throw new AppError('Invalid OTP code. Check the latest email or request a new code.', 400);
+  }
+  if ((otpRecord.attempts ?? 0) >= authConfig.otp.maxAttempts) {
+    throw new AppError('Too many failed attempts. Please request a new OTP.', 429);
+  }
+  const user = await prisma.users.findUnique({ where: { email }, select: { id: true } });
+  if (!user) throw new AppError('No account found with this email', 404);
+  const password_hash = await bcrypt.hash(newPassword, 10);
+  await prisma.$transaction([
+    prisma.users.update({ where: { id: user.id }, data: { password_hash } }),
+    prisma.otp_codes.update({ where: { id: otpRecord.id }, data: { used_at: new Date() } }),
+  ]);
+  return { message: 'Password updated successfully' };
 }
 
 export async function verifyOtp({ email: rawEmail, code: rawCode, fullName, role }) {
