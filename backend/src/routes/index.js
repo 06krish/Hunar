@@ -4,6 +4,7 @@ import consentRoutes from './consents.js';
 import cartRoutes from './cart.js';
 import orderRoutes from './orders.js';
 import productRoutes from './products.js';
+import verificationRoutes from './verification.js';
 
 const router = express.Router();
 
@@ -12,6 +13,7 @@ router.use('/consents', consentRoutes);
 router.use('/products', productRoutes);
 router.use('/cart', cartRoutes);
 router.use('/', orderRoutes);
+router.use('/verification', verificationRoutes);
 
 // Teammates mount their modules below:
 // router.use('/', catalogRoutes);       // Module 2
