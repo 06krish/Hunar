@@ -1,37 +1,41 @@
-import { useEffect, useState } from 'react';
-import AuthShell from './components/AuthShell';
-import ForgotPassword from './components/ForgotPassword';
-import SignIn from './components/SignIn';
-import SignUp from './components/SignUp';
-import { AuthProvider, useAuth } from './context/AuthContext';
-import { logoutApi, refreshSessionApi } from './api/auth.api';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { StoreProvider } from './context/StoreContext'
+import Layout from './components/Layout'
+import HomePage from './pages/HomePage'
+import MarketplacePage from './pages/MarketplacePage'
+import ProductPage from './pages/ProductPage'
+import ArtisanPage from './pages/ArtisanPage'
+import CraftsPage from './pages/CraftsPage'
+import { StoriesPage, StoryPage } from './pages/StoriesPage'
+import AccountPage from './pages/AccountPage'
+import { CartPage, CheckoutPage, OrderConfirmationPage } from './pages/CartPage'
+import { AdminPage, ArtisanDashboardPage, Concierge } from './pages/CommunityPages'
+import './App.css'
+import './site.css'
 
-function AppRoutes() {
-  const [path, setPath] = useState(window.location.pathname);
-  const { user, setUser } = useAuth();
-  useEffect(() => {
-    refreshSessionApi().then(({ data }) => setUser(data.user)).catch(() => {});
-  }, [setUser]);
-  useEffect(() => {
-    const onPopState = () => setPath(window.location.pathname);
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
-
-  function navigate(nextPath) {
-    window.history.pushState({}, '', nextPath);
-    setPath(nextPath);
-    window.scrollTo(0, 0);
-  }
-
-  if (path === '/signup') return <SignUp navigate={navigate} />;
-  if (path === '/forgot-password') return <ForgotPassword navigate={navigate} />;
-  if (path === '/signin') return <SignIn navigate={navigate} />;
-  return <AuthShell title={user ? `Hello, ${user.full_name || user.email}` : 'Handmade has a home here'} description={user ? 'You are signed in to Hunar.' : 'Discover thoughtful work, made by artisans across India.'}>
-    <div className="home-actions">{user ? <><p className="signed-in-note">Signed in as <strong>{user.email}</strong></p><button className="submit-button" onClick={async () => { try { await logoutApi(); } catch { /* Clear the local session even when the API is unavailable. */ } setUser(null); navigate('/signin'); }}>Sign out <span aria-hidden="true">→</span></button></> : <><button className="submit-button" onClick={() => navigate('/signup')}>Create your account <span aria-hidden="true">→</span></button><p className="auth-switch">Already with us? <a href="/signin" onClick={(event) => { event.preventDefault(); navigate('/signin'); }}>Sign in</a></p></>}</div>
-  </AuthShell>;
+function App() {
+  return (
+    <StoreProvider><BrowserRouter><Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/discover" element={<MarketplacePage />} />
+        <Route path="/artists" element={<MarketplacePage artistView />} />
+        <Route path="/wishlist" element={<MarketplacePage wishlistView />} />
+        <Route path="/product/:id" element={<ProductPage />} />
+        <Route path="/artisan/:id" element={<ArtisanPage />} />
+        <Route path="/crafts" element={<CraftsPage />} />
+        <Route path="/stories" element={<StoriesPage />} />
+        <Route path="/story/:id" element={<StoryPage />} />
+        <Route path="/account" element={<AccountPage />} />
+        <Route path="/cart" element={<CartPage />} />
+        <Route path="/checkout" element={<CheckoutPage />} />
+        <Route path="/order-confirmation" element={<OrderConfirmationPage />} />
+        <Route path="/artisan-dashboard" element={<ArtisanDashboardPage />} />
+        <Route path="/admin" element={<AdminPage />} />
+        <Route path="*" element={<section className="empty-state"><h1>We could not find that page</h1><Link className="button dark" to="/">Return home</Link></section>} />
+      </Route>
+    </Routes><Concierge /></BrowserRouter></StoreProvider>
+  )
 }
 
-export default function App() {
-  return <AuthProvider><AppRoutes /></AuthProvider>;
-}
+export default App
