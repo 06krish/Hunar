@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, Check, CircleHelp, PackageCheck, Send } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useStore } from '../context/store'
-import { apiRequest, normalizeArtisan, normalizeArtisanOrderItem, normalizeProduct } from '../api'
-import ProductCard from '../components/ProductCard'
-import { artisans, products } from '../data/mockData'
+import { useStore } from '../../context/store'
+import { apiRequest, normalizeArtisan, normalizeArtisanOrderItem, normalizeProduct } from '../../api'
+import ProductCard from '../cards/ProductCard'
+import { artisans, products } from '../../data/mockData'
 
 export function ArtisanDashboardPage() {
   const { user, notify } = useStore()

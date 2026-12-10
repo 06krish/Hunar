@@ -1,11 +1,13 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { Heart, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react'
 import { useState } from 'react'
-import { useStore } from '../context/store'
+import { useStore } from '../../context/store'
+import { getRoleDashboard } from '../../context/user'
 
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const { cart, wishlist, user, toast, notify } = useStore()
+  const dashboard = user ? getRoleDashboard(user.role) : null
   const links = [
     ['Discover', '/discover'], ['Artists', '/artists'], ['Crafts & Regions', '/crafts'],
     ['Stories', '/stories'], ['About Hunar', '/story/about'],
@@ -16,6 +18,7 @@ export default function Layout() {
         <Link className="site-wordmark" to="/" aria-label="Hunar home">hunar.</Link>
         <nav className="desktop-nav" aria-label="Main navigation">
           {links.map(([label, path]) => <NavLink key={path} to={path}>{label}</NavLink>)}
+          {dashboard && <NavLink className="role-nav-link" to={dashboard.path}>{dashboard.label}</NavLink>}
         </nav>
         <div className="header-actions">
           <Link to="/discover" aria-label="Search"><Search size={18} /></Link>
@@ -28,7 +31,7 @@ export default function Layout() {
         </div>
         {menuOpen && <nav className="mobile-nav">
           {links.map(([label, path]) => <NavLink key={path} onClick={() => setMenuOpen(false)} to={path}>{label}</NavLink>)}
-          {user && <NavLink onClick={() => setMenuOpen(false)} to="/artisan-dashboard">Artisan dashboard</NavLink>}
+          {dashboard && <NavLink onClick={() => setMenuOpen(false)} to={dashboard.path}>{dashboard.label}</NavLink>}
         </nav>}
       </header>
       <main><Outlet /></main>

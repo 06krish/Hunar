@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Search, SlidersHorizontal } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
-import { useStore } from '../context/store'
-import { apiRequest, normalizeArtisan, normalizeProduct } from '../api'
-import ArtisanCard from '../components/ArtisanCard'
-import ProductCard from '../components/ProductCard'
+import { useStore } from '../../context/store'
+import { apiRequest, normalizeArtisan, normalizeProduct } from '../../api'
+import ArtisanCard from '../cards/ArtisanCard'
+import ProductCard from '../cards/ProductCard'
 
 export default function MarketplacePage({ artistView = false, wishlistView = false }) {
   const { wishlist } = useStore()

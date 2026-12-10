@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { Heart, RotateCcw, Share2, ShieldCheck, Star } from 'lucide-react'
-import { useStore } from '../context/store'
-import { apiRequest, normalizeArtisan, normalizeProduct } from '../api'
-import ProductCard from '../components/ProductCard'
+import { useStore } from '../../context/store'
+import { apiRequest, normalizeArtisan, normalizeProduct } from '../../api'
+import ProductCard from '../cards/ProductCard'
 
 export default function ProductPage() {
   const { id } = useParams()

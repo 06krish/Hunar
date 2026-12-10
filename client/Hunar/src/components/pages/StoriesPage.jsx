@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-import { artisans, stories } from '../data/mockData'
+import { artisans, stories } from '../../data/mockData'
 
 export function StoriesPage() {
   return <section className="stories-page">

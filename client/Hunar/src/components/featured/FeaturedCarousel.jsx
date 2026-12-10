@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Pause, Play } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { apiRequest, selectCarouselArtisans } from '../api'
+import { apiRequest, selectCarouselArtisans } from '../../api'
 
 export default function FeaturedCarousel() {
   const [artisans, setArtisans] = useState(() => selectCarouselArtisans([]))

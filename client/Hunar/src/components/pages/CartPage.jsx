@@ -1,8 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { useStore } from '../context/store'
-import { apiRequest } from '../api'
+import { useStore } from '../../context/store'
+import { apiRequest } from '../../api'
 
 export function CartPage() {
   const { cart, updateQuantity } = useStore()

@@ -1,6 +1,6 @@
 import { Heart, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useStore } from '../context/store'
+import { useStore } from '../../context/store'
 
 export default function ProductCard({ product }) {
   const { wishlist, toggleWishlist, appreciated, toggleAppreciation } = useStore()

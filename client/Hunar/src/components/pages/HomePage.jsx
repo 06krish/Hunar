@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { stories } from '../data/mockData'
-import { apiRequest, normalizeArtisan, normalizeProduct, normalizeRegion } from '../api'
-import ArtisanCard from '../components/ArtisanCard'
-import FeaturedCarousel from '../components/FeaturedCarousel'
-import ProductCard from '../components/ProductCard'
+import { stories } from '../../data/mockData'
+import { apiRequest, normalizeArtisan, normalizeProduct, normalizeRegion } from '../../api'
+import ArtisanCard from '../cards/ArtisanCard'
+import FeaturedCarousel from '../featured/FeaturedCarousel'
+import ProductCard from '../cards/ProductCard'
 
 export default function HomePage() {
   const [artisans, setArtisans] = useState([])

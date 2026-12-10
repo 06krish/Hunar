@@ -4,15 +4,16 @@ import { defineConfig, loadEnv } from 'vite'
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '')
+  const apiTarget = env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:5000'
   return {
     plugins: [react()],
-    server: env.VITE_API_PROXY_TARGET ? {
+    server: {
       proxy: {
         '/api': {
-          target: env.VITE_API_PROXY_TARGET,
+          target: apiTarget,
           changeOrigin: true,
         },
       },
-    } : undefined,
+    },
   }
 })
