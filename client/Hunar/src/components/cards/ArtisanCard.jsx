@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Star } from 'lucide-react'
-import { useStore } from '../context/store'
+import { useStore } from '../../context/store'
 
 export default function ArtisanCard({ artisan }) {
   const { appreciated, toggleAppreciation } = useStore()

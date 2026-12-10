@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CircleMarker, MapContainer, Popup, TileLayer } from 'react-leaflet'
 import { Link } from 'react-router-dom'
-import { apiRequest, normalizeRegion } from '../api'
+import { apiRequest, normalizeRegion } from '../../api'
 
 export default function CraftsPage() {
   const [regions, setRegions] = useState([])

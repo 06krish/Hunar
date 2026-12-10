@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { StoreContext } from './store'
 import { apiRequest, normalizeCart } from '../api'
 import { authUiConfig } from '../config/auth'
+import { normalizeUser } from './user'
 
 function readStorage(key, fallback) {
   return JSON.parse(localStorage.getItem(key)) ?? fallback
@@ -41,14 +42,7 @@ export function StoreProvider({ children }) {
     apiRequest(authUiConfig.endpoints.currentUser)
       .then(data => {
         if (!active) return
-        const current = data.user
-        setUser({
-          id: current.id,
-          name: current.full_name || current.email || '',
-          email: current.email || '',
-          role: current.role,
-          artisanProfile: current.artisan_profile || null,
-        })
+        setUser(normalizeUser(data.user))
       })
       .catch(error => {
         if (error.status !== 401) notify(error.message)

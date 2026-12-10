@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { registerApi } from '../api/auth.api';
-import { useAuth } from '../context/AuthContext';
-import AuthShell from './AuthShell';
-import FormFeedback from './FormFeedback';
-import FormField from './FormField';
-import SubmitButton from './SubmitButton';
+import { registerApi } from '../../api/auth.api';
+import { useAuth } from '../../context/AuthContext';
+import { useStore } from '../../context/store';
+import { getRoleHomePath, normalizeUser } from '../../context/user';
+import FormFeedback from '../forms/FormFeedback';
+import FormField from '../forms/FormField';
+import SubmitButton from '../forms/SubmitButton';
 
 export default function SignUp({ navigate }) {
   const { setUser } = useAuth();
+  const { setUser: setStoreUser } = useStore();
   const [values, setValues] = useState({ full_name: '', email: '', password: '', confirmPassword: '' });
   const [role, setRole] = useState('buyer');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -23,14 +25,17 @@ export default function SignUp({ navigate }) {
     setLoading(true);
     try {
       const { data } = await registerApi({ email: values.email, password: values.password, full_name: values.full_name, role });
-      setUser(data.user); navigate('/');
+      const currentUser = normalizeUser(data.user);
+      setUser(data.user);
+      setStoreUser(currentUser);
+      navigate(getRoleHomePath(currentUser.role));
     } catch (requestError) { setError(requestError.response?.data?.error || 'Could not create your account.'); }
     finally { setLoading(false); }
   }
 
-  return <AuthShell title="Make room for handmade" description="Create an account to discover crafts or share your own.">
+  return <>
     <FormFeedback error={error} />
-    <form className="auth-form" onSubmit={handleSubmit}>
+    <form className="account-form" onSubmit={handleSubmit}>
       <FormField label="Full name" id="full_name" autoComplete="name" placeholder="Your name" required value={values.full_name} onChange={update('full_name')} />
       <FormField label="Email address" id="signup-email" type="email" autoComplete="email" placeholder="you@example.com" required value={values.email} onChange={update('email')} />
       <FormField label="Password" id="signup-password" type="password" autoComplete="new-password" minLength={6} placeholder="At least 6 characters" required value={values.password} onChange={update('password')} />
@@ -40,5 +45,5 @@ export default function SignUp({ navigate }) {
       <SubmitButton loading={loading} loadingLabel="Creating account…">Create account</SubmitButton>
     </form>
     <p className="auth-switch">Already have an account? <a href="/signin" onClick={(e) => { e.preventDefault(); navigate('/signin'); }}>Sign in</a></p>
-  </AuthShell>;
+  </>;
 }

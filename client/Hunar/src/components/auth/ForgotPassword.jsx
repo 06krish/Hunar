@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { requestOtpApi, resetPasswordApi } from '../api/auth.api';
+import { useNavigate } from 'react-router-dom';
+import { requestOtpApi, resetPasswordApi } from '../../api/auth.api';
 import AuthShell from './AuthShell';
-import FormFeedback from './FormFeedback';
-import FormField from './FormField';
-import SubmitButton from './SubmitButton';
+import FormFeedback from '../forms/FormFeedback';
+import FormField from '../forms/FormField';
+import SubmitButton from '../forms/SubmitButton';
 
-export default function ForgotPassword({ navigate }) {
+export default function ForgotPassword() {
+  const navigate = useNavigate();
   const [step, setStep] = useState('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -28,7 +30,13 @@ export default function ForgotPassword({ navigate }) {
       const { data } = await requestOtpApi(email);
       setStep('reset'); setResendTimer(30);
       setInfo(data.devOtp ? `Development code: ${data.devOtp}` : 'A reset code has been sent to your email.');
-    } catch (requestError) { setError(requestError.response?.data?.error || 'Could not send a reset code.'); }
+    } catch (requestError) {
+      setError(requestError.response?.data?.error || (
+        requestError.response
+          ? 'Could not send a reset code.'
+          : 'Could not reach the Hunar API. Make sure the backend is running, then try again.'
+      ));
+    }
     finally { setLoading(false); }
   }
 
@@ -42,12 +50,16 @@ export default function ForgotPassword({ navigate }) {
     finally { setLoading(false); }
   }
 
-  return <AuthShell title="Reset your password" description={step === 'email' ? 'We will email you a one-time code to get you back in.' : `Enter the code sent to ${email} and choose a new password.`}>
+  return <AuthShell
+    eyebrow="Account support"
+    title="Reset your password."
+    description={step === 'email' ? 'We will email you a one-time code to get you back in.' : `Enter the code sent to ${email} and choose a new password.`}
+  >
     <FormFeedback error={error} info={info} />
-    {step === 'email' ? <form className="auth-form" onSubmit={sendCode}>
+    {step === 'email' ? <form className="account-form" onSubmit={sendCode}>
       <FormField label="Email address" id="reset-email" type="email" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
       <SubmitButton loading={loading} loadingLabel="Sending code…">Send reset code</SubmitButton>
-    </form> : <form className="auth-form" onSubmit={resetPassword}>
+    </form> : <form className="account-form" onSubmit={resetPassword}>
       <FormField label="6-digit code" id="otp-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" placeholder="000000" required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
       <FormField label="New password" id="new-password" type="password" autoComplete="new-password" minLength={6} placeholder="At least 6 characters" required value={password} onChange={(e) => setPassword(e.target.value)} />
       <FormField label="Confirm new password" id="confirm-new-password" type="password" autoComplete="new-password" placeholder="Enter it again" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
